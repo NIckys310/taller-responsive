@@ -1,0 +1,384 @@
+/* ==========================================================================
+   Choose Seats — lo que Tailwind no cubre.
+
+   El responsive de la maqueta vive en las clases del HTML (sm: bp: lg: xl:).
+   Acá quedan el avión, las animaciones y el mapa de asientos, que necesita
+   media queries a mano porque entre móvil y web no cambia un tamaño: cambia
+   la DIRECCIÓN de la grilla y el lugar de los rótulos.
+   ========================================================================== */
+
+:root {
+  --ink:   #0E0E11;
+  --muted: #9A9AA2;
+  --hair:  #E9E9EC;
+  --soft:  #F4F4F6;
+  --pick:  #6644FF;
+  --lime:  #C9F24D;
+  --night: #0D0D0F;
+}
+
+/* ---------- avión ---------- */
+
+.hero {
+  background:
+    radial-gradient(circle, #DDDDE2 1px, transparent 1px) 0 0 / 13px 13px,
+    var(--soft);
+}
+
+.plane__body   { fill: url(#body); }
+.plane__nose   { fill: url(#nose); }
+.plane__shadow path { fill: #E4E4E9; }
+.plane__ports circle { fill: #D5D5DB; }
+
+/* Recuadro de la sección activa. Se desliza al cambiar de sección. */
+.zone {
+  position: absolute;
+  border-radius: 13px;
+  border: 1.5px solid rgba(14, 14, 17, .5);
+  background: rgba(255, 255, 255, .22);
+  box-shadow: 0 16px 34px rgba(14, 14, 17, .22), 0 4px 10px rgba(14, 14, 17, .12);
+  transition: left .5s cubic-bezier(.4, 0, .2, 1), width .5s cubic-bezier(.4, 0, .2, 1);
+  pointer-events: none;
+}
+
+.zone__tag {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+/* Solo web: en móvil la etiqueta no cabe sobre el recuadro. */
+@media (max-width: 1023px) { .zone__tag { display: none; } }
+
+/* La animación del avión: se mueve `left`, así el trayecto de una fila a otra
+   se ve. No se reposiciona de golpe en el destino. */
+.pin {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pick);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(102, 68, 255, .5);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: left .55s cubic-bezier(.34, 1.3, .5, 1), opacity .25s ease;
+  pointer-events: none;
+}
+.pin.on { opacity: 1; }
+
+/* ---------- estado en línea ---------- */
+
+.online {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2FBF4E;
+  box-shadow: 0 0 0 3px rgba(47, 191, 78, .18), 0 2px 6px rgba(47, 191, 78, .55);
+}
+
+/* ---------- selector de sección ---------- */
+
+.seg__b {
+  flex: 1;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.seg__b[aria-selected="true"] { background: var(--night); color: #fff; }
+
+@media (min-width: 1024px) {
+  .seg__b { flex: none; min-width: 104px; padding: 11px 0; }
+}
+
+/* ---------- pared del fuselaje ---------- */
+
+.skin {
+  width: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: repeating-linear-gradient(-58deg, #DCDCE3 0 3px, transparent 3px 10px);
+}
+
+@media (min-width: 1280px) { .skin { width: 42px; } }
+@media (min-width: 1536px) { .skin { width: 52px; } }
+
+/* ==========================================================================
+   MAPA DE ASIENTOS — el corazón del taller.
+
+   Cada asiento sabe dos cosas: la letra (--lp: A=1 B=2 C=3, 4 es el pasillo,
+   D=5 E=6 F=7) y la fila del avión (--rp, 1..8).
+
+   MÓVIL: las filas BAJAN. Seis asientos de ancho, y el número de fila va en el
+          pasillo, que es el único hueco que sobra. Es el "fila, fila, fila".
+   WEB:   la grilla se TRANSPONE. Las filas del avión pasan al eje horizontal y
+          el mapa queda acostado como el avión de arriba; los números suben al
+          borde superior y las letras se van al costado.
+
+   Mismo HTML, misma data, cero JavaScript: solo cambian los ejes.
+   ========================================================================== */
+
+.map {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 34px repeat(3, minmax(0, 1fr));
+  grid-template-rows: 18px repeat(8, minmax(0, auto));
+  max-width: 370px;          /* 6 x 50 + pasillo 34 + 6 huecos de 6 */
+  margin-inline: auto;
+}
+
+/* ---------- el asiento ----------
+   Cuadrado redondeado con el reposacabezas ADENTRO, translúcido sobre el
+   fondo. Mismo componente en los dos ejes: en móvil el avión va parado y la
+   barra queda abajo; en web está acostado y la barra se va a la derecha.   */
+
+.seat {
+  position: relative;
+  grid-column: var(--lp);
+  grid-row: calc(var(--rp) + 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;          /* 50 x 50 cuando hay ancho para el tope */
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #E3E3E8;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.seat:hover:not(:disabled) { transform: translateY(-2px); }
+.seat:focus-visible { outline: 2px solid var(--pick); outline-offset: 3px; }
+.seat:disabled { cursor: not-allowed; background: #ABABB7; }
+
+/* Reposacabezas: barra horizontal abajo (móvil). 10/50 de alto, 6/50 de aire. */
+.seat::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 12%;
+  height: 20%;
+  border-radius: 6px;
+  background: rgba(176, 176, 186, .55);
+  transition: background .18s ease;
+}
+.seat:disabled::after { background: rgba(110, 110, 126, .55); }
+
+.seat[aria-pressed="true"] {
+  background: #6644FF;
+  box-shadow: 0 6px 18px rgba(102, 68, 255, .42);
+}
+.seat[aria-pressed="true"]::after { background: rgba(209, 196, 233, .6); }
+
+/* El número del asiento: solo en web. En móvil el cuadro va sin texto. */
+.seat__n {
+  display: none;
+  position: relative;
+  z-index: 1;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+/* El rótulo de la fila y el de la letra son el mismo componente: lo único que
+   cambia entre móvil y web es en qué eje se acuestan. */
+.tag {
+  display: grid;
+  place-items: center;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.tag--letter { grid-row: 1; grid-column: var(--lp); }
+.tag--row    { grid-column: 4; grid-row: calc(var(--rp) + 1); }
+
+@keyframes pop  { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes drop { 0% { transform: scale(1); } 50% { transform: scale(.72) rotate(-8deg); } 100% { transform: scale(1); } }
+.seat.pop  { animation: pop .34s ease; }
+.seat.drop { animation: drop .34s ease; }
+
+/* SM — 640px: hay algo más de ancho, se despega. */
+@media (min-width: 640px) {
+  .map { gap: 8px; max-width: 382px; }
+}
+
+/* BP — 900px, el intermedio propio. Todavía no gira, pero el mapa deja de
+   estirarse: a 899px los asientos ya empezaban a verse deformes. */
+@media (min-width: 900px) {
+  .map { max-width: 388px; }
+}
+
+/* LG — 1024px. EL GIRO: las filas del avión pasan al eje X y los rótulos
+   cambian de costado. */
+@media (min-width: 1024px) {
+  .map {
+    max-width: none;
+    margin-inline: 0;
+    justify-content: start;
+    gap: 8px;
+    grid-template-columns: 26px repeat(8, 54px);
+    grid-template-rows: 18px repeat(3, 54px) 16px repeat(3, 54px);
+  }
+  .seat {
+    grid-column: calc(var(--rp) + 1);
+    grid-row: calc(var(--lp) + 1);
+    aspect-ratio: auto;
+    border-radius: 14px;
+  }
+  /* Barra vertical a la derecha: 10 de ancho, 6 de aire arriba, abajo y al costado. */
+  .seat::after {
+    left: auto;
+    top: 11%;
+    bottom: 11%;
+    right: 11%;
+    width: 18.5%;
+    height: auto;
+  }
+  .seat__n { display: block; font-size: 16px; }
+  .tag--letter { grid-column: 1; grid-row: calc(var(--lp) + 1); }
+  .tag--row    { grid-row: 1; grid-column: calc(var(--rp) + 1); }
+}
+
+/* XL — 1280px: asientos y separación más grandes. */
+@media (min-width: 1280px) {
+  .map {
+    gap: 10px;
+    grid-template-columns: 28px repeat(8, 60px);
+    grid-template-rows: 20px repeat(3, 60px) 18px repeat(3, 60px);
+  }
+  .seat::after { top: 10%; bottom: 10%; right: 10%; width: 16.66%; }
+  .seat__n { font-size: 18px; }
+}
+
+/* 2XL — 1536px: monitor grande o televisor. */
+@media (min-width: 1536px) {
+  .map {
+    gap: 12px;
+    grid-template-columns: 30px repeat(8, 66px);
+    grid-template-rows: 22px repeat(3, 66px) 20px repeat(3, 66px);
+  }
+  .seat__n { font-size: 20px; }
+}
+
+/* ---------- fichas ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px 10px 18px;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+.chip button:hover { background: #E0574F; }
+
+.chip--dark { background: rgba(255, 255, 255, .1); }
+
+.chip--empty {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+  padding-left: 0;
+}
+.chip--dark.chip--empty { color: rgba(255, 255, 255, .4); }
+
+/* La fila de fichas se desliza si no caben; la barra de scroll estorba. */
+.chips-scroll { scrollbar-width: none; }
+.chips-scroll::-webkit-scrollbar { display: none; }
+
+/* ---------- hoja móvil ---------- */
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding-top: 10px;
+  border-radius: 26px 26px 0 0;
+  background: var(--night);
+  box-shadow: 0 -10px 34px rgba(0, 0, 0, .18);
+}
+
+.sheet__grab {
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+}
+
+/* ---------- aviso ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 176px;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  transform: translate(-50%, 14px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 1024px) {
+  .toast { bottom: 32px; }
+}
+
+/* ---------- accesibilidad ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

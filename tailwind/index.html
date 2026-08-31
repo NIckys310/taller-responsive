@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choose Seats UI - Responsive</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-canvas: #E8ECEF;
+    --card-bg: #FFFFFF;
+    --panel-black: #111317;
+    --purple-primary: #5C44FF;
+    --lime-confirm: #D2FC38;
+    --text-dark: #0F1115;
+    --text-muted: #9AA0AC;
+    --seat-bg: #E4E6EA;
+    --seat-headrest: #CED2D9;
+    --seat-occ-bg: #B5BAC5;
+  }
+  
+  * { 
+    font-family: 'Inter', system-ui, sans-serif;
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 16px;
+  }
+
+  @media (min-width: 640px) {
+    body {
+      padding: 30px 20px;
+    }
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Marco exterior blanco principal */
+  .app-container {
+    background-color: #FFFFFF;
+    border-radius: 28px;
+    width: 100%;
+    max-width: 980px;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.04);
+  }
+
+  @media (min-width: 768px) {
+    .app-container {
+      border-radius: 36px;
+      padding: 36px;
+    }
+  }
+
+  /* Ilustración / Slider del Avión */
+  .plane-preview-card {
+    background: radial-gradient(circle at center, #FAFAFC 0%, #F1F3F6 100%);
+    border: 1px solid #ECEEF2;
+    border-radius: 20px;
+    height: 160px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (min-width: 768px) {
+    .plane-preview-card {
+      border-radius: 24px;
+      height: 190px;
+    }
+  }
+
+  /* Silueta del Avión SVG o Estructura */
+  .plane-fuselage {
+    width: 680px;
+    height: 38px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #E6E8EE 100%);
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 40px;
+    flex-shrink: 0;
+  }
+
+  .plane-wing-top {
+    position: absolute;
+    top: -55px;
+    right: 90px;
+    width: 140px;
+    height: 60px;
+    background: linear-gradient(135deg, #E6E8EE 0%, #D8DCE4 100%);
+    clip-path: polygon(20% 0, 100% 0, 80% 100%, 0% 100%);
+    opacity: 0.7;
+  }
+
+  .plane-wing-bottom {
+    position: absolute;
+    bottom: -55px;
+    right: 90px;
+    width: 140px;
+    height: 60px;
+    background: linear-gradient(45deg, #D8DCE4 0%, #C4C9D4 100%);
+    clip-path: polygon(0 0, 80% 0, 100% 100%, 20% 100%);
+    opacity: 0.7;
+  }
+
+  .plane-window-dot {
+    width: 4px;
+    height: 4px;
+    background-color: #A0A6B5;
+    border-radius: 50%;
+  }
+
+  /* Visor interactivo Business */
+  .viewport-selector {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 75px;
+    border: 1.5px solid #111317;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(2px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  }
+
+  @media (min-width: 768px) {
+    .viewport-selector {
+      left: 175px;
+      transform: none;
+      width: 170px;
+      height: 80px;
+    }
+  }
+
+  .viewport-tag {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111317;
+    color: #FFFFFF;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+
+  /* Tarjeta 3D Rendering */
+  .card-3d {
+    width: 100%;
+    height: auto;
+    background-color: var(--panel-black);
+    border-radius: 20px;
+    padding: 20px;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 768px) {
+    .card-3d {
+      width: 200px;
+      height: 380px;
+      border-radius: 24px;
+      padding: 24px;
+    }
+  }
+
+  /* Contenedor principal del mapa de asientos */
+  .seat-map-card {
+    position: relative;
+    background: #F8F9FA;
+    border: 1px solid #EFF0F3;
+    border-radius: 20px;
+    min-height: 380px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .seat-map-card {
+      border-radius: 24px;
+      height: 380px;
+    }
+  }
+
+  .striped-pattern {
+    width: 20px;
+    height: 100%;
+    background: repeating-linear-gradient(
+      -45deg,
+      #ECEEEF,
+      #ECEEEF 6px,
+      #F8F9FA 6px,
+      #F8F9FA 12px
+    );
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 768px) {
+    .striped-pattern {
+      width: 28px;
+    }
+  }
+
+  /* Asientos */
+  .seat-btn {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .seat-btn .headrest {
+    position: absolute;
+    width: 5px;
+    height: 22px;
+    right: 3px;
+    border-radius: 3px;
+  }
+  
+  .seat-btn.available { background-color: var(--seat-bg); }
+  .seat-btn.available .headrest { background-color: var(--seat-headrest); }
+  .seat-btn.occupied { background-color: var(--seat-occ-bg); }
+  .seat-btn.occupied .headrest { background-color: #9EA5B4; }
+  .seat-btn.selected {
+    background-color: var(--purple-primary);
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px rgba(92, 68, 255, 0.35);
+  }
+  .seat-btn.selected .headrest { background-color: rgba(255, 255, 255, 0.4); }
+
+  /* Chips barra inferior */
+  .seat-chip {
+    background-color: var(--panel-black);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container flex flex-col gap-5 md:gap-6">
+
+  <!-- Header Superior -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-[#101216] tracking-tight">Choose Seats</h1>
+      <p class="mono text-[10px] text-[var(--text-muted)] tracking-widest uppercase mt-1">BOG &rarr; MDE &nbsp;&bull;&nbsp; A320NEO &nbsp;&bull;&nbsp; 12 SEP</p>
+    </div>
+
+    <div class="flex items-center justify-between sm:justify-end gap-3">
+      <!-- Badge Check-in -->
+      <div class="flex items-center gap-2 bg-[#F2F9F4] border border-[#E1F3E6] px-3 py-1.5 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
+        <span class="text-xs font-semibold text-[#2D8A4E]">Check-in abierto</span>
+      </div>
+      <!-- Avatar -->
+      <div class="relative w-9 h-9 rounded-full bg-[#E4D1BC] flex items-center justify-center font-bold text-xs text-[#524436]">
+        JR
+        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-black rounded-full border-2 border-white"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista Previa Avión en 3D / Slider -->
+  <div class="plane-preview-card">
+    
+    <!-- Botones flotantes laterales esquinas -->
+    <div class="absolute left-4 top-4 sm:left-6 sm:top-6 flex flex-col gap-2 z-10">
+      <button class="w-8 h-8 sm:w-9 sm:h-9 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100">
+        <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 border-2 border-gray-700 rotate-45"></div>
+      </button>
+      <button class="w-8 h-8 sm:w-9 sm:h-9 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100">
+        <span class="w-2.5 h-1 sm:w-3 sm:h-1.5 bg-gray-700 rounded-full"></span>
+      </button>
+    </div>
+
+    <!-- Alas traseras del avión en perspectiva -->
+    <div class="plane-wing-top"></div>
+    <div class="plane-wing-bottom"></div>
+
+    <!-- Fuselaje del avión -->
+    <div class="plane-fuselage">
+      <div class="w-4 h-6 bg-[#D8DCE4] rounded-full mr-4 flex-shrink-0"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+      <div class="plane-window-dot"></div>
+    </div>
+
+    <!-- Selector / Viewport interactivo -->
+    <div class="viewport-selector">
+      <span class="viewport-tag">BUSINESS</span>
+    </div>
+
+  </div>
+
+  <!-- Header del Mapa: Secciones e Leyenda de colores -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-1">
+    <div class="flex items-center gap-3 sm:gap-4">
+      <span class="mono text-[10px] font-bold text-[var(--text-muted)] tracking-wider">SECTIONS</span>
+      <div class="bg-[#F0F2F5] p-1 rounded-full flex items-center">
+        <button class="bg-[var(--panel-black)] text-white text-xs font-bold px-5 sm:px-7 py-1.5 rounded-full">1</button>
+        <button class="text-[var(--text-muted)] text-xs font-bold px-5 sm:px-7 py-1.5 hover:text-black">2</button>
+        <button class="text-[var(--text-muted)] text-xs font-bold px-5 sm:px-7 py-1.5 hover:text-black">3</button>
+      </div>
+    </div>
+
+    <!-- Leyenda de Selección -->
+    <div class="flex items-center flex-wrap gap-4 sm:gap-5 text-xs font-semibold text-[var(--text-muted)]">
+      <span class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-[var(--seat-bg)]"></span> Disponible
+      </span>
+      <span class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-[var(--seat-occ-bg)]"></span> Ocupado
+      </span>
+      <span class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-[var(--purple-primary)]"></span> Tu selección
+      </span>
+    </div>
+  </div>
+
+  <!-- Área Principal (Tarjeta Render 3D + Grid de Asientos) -->
+  <div class="flex flex-col md:flex-row gap-5">
+
+    <!-- Tarjeta Izquierda (3D Rendering) -->
+    <!-- MODO RESPONSIVE APLICADO AQUÍ: "hidden md:flex" oculta esta tarjeta en móvil -->
+    <div class="card-3d hidden md:flex">
+      <div>
+        <div class="flex items-center justify-between mb-4 md:mb-6">
+          <div class="w-9 h-9 bg-[var(--lime-confirm)] rounded-xl flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <circle cx="7" cy="7" r="2" fill="#12141B"/>
+              <circle cx="12" cy="7" r="2" fill="#12141B"/>
+              <circle cx="17" cy="7" r="2" fill="#12141B"/>
+              <circle cx="7" cy="12" r="2" fill="#12141B"/>
+              <circle cx="12" cy="12" r="2" fill="#12141B"/>
+              <circle cx="17" cy="12" r="2" fill="#12141B"/>
+              <circle cx="7" cy="17" r="2" fill="#12141B"/>
+              <circle cx="12" cy="17" r="2" fill="#12141B"/>
+              <circle cx="17" cy="17" r="2" fill="#12141B"/>
+            </svg>
+          </div>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H8M17 7V16" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+        <h2 class="text-white font-bold text-base mb-2">3D Rendering</h2>
+        <p class="text-[11px] text-white/40 leading-relaxed font-medium">Recorre la cabina de tu avión con visualización 3D y siente lo que te espera a bordo.</p>
+      </div>
+    </div>
+
+    <!-- Mapa de Asientos (Derecha) -->
+    <div class="seat-map-card">
+      
+      <div class="flex justify-between items-stretch h-full overflow-x-auto">
+        <!-- Rayado Izquierdo -->
+        <div class="striped-pattern border-r border-[#EBECEF]"></div>
+
+        <!-- Matriz Mapa de Asientos -->
+        <div class="flex-1 p-4 sm:p-5 flex flex-col justify-start min-w-[340px]">
+          
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-xs text-[var(--text-dark)]">Section 1 (Business Class)</h3>
+            <span class="mono text-[10px] font-semibold text-[var(--text-muted)]">35 libres &bull; $480 / asiento</span>
+          </div>
+
+          <!-- Grid layout -->
+          <div class="flex flex-col gap-2 overflow-x-auto pb-2">
+            <!-- Encabezados de Números -->
+            <div class="flex items-center gap-2.5 pl-5 mb-0.5">
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">1</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">2</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">3</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)] pl-2">4</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">5</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">6</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">7</span>
+              <span class="w-7 text-center mono text-[10px] font-semibold text-[var(--text-muted)]">8</span>
+            </div>
+
+            <!-- Filas A - F -->
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">A</span>
+              <div class="seat-btn selected">1<div class="headrest"></div></div>
+              <div class="seat-btn selected">2<div class="headrest"></div></div>
+              <div class="seat-btn selected">3<div class="headrest"></div></div>
+              <div class="seat-btn selected ml-2">4<div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">B</span>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available ml-2"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">C</span>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available ml-2"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+            </div>
+
+            <div class="h-1.5"></div> <!-- Pasillo -->
+
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">D</span>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available ml-2"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">E</span>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied ml-2"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="mono text-[10px] font-semibold text-[var(--text-muted)] w-2.5">F</span>
+              <div class="seat-btn occupied"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn occupied ml-2"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+              <div class="seat-btn available"><div class="headrest"></div></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rayado Derecho -->
+        <div class="striped-pattern border-l border-[#EBECEF]"></div>
+      </div>
+
+      <!-- Barra de Confirmación Inferior -->
+      <div class="p-3 mx-2 sm:mx-3 mb-3 bg-white rounded-2xl border border-[#ECEEF2] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          <span class="seat-chip">1A <span class="opacity-40">×</span></span>
+          <span class="seat-chip">2A <span class="opacity-40">×</span></span>
+          <span class="seat-chip">3A <span class="opacity-40">×</span></span>
+          <span class="seat-chip">4A <span class="opacity-40">×</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+          <div class="text-left sm:text-right">
+            <span class="mono block text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-wider">TOTAL</span>
+            <span class="text-base font-extrabold text-[var(--text-dark)]">$1,920</span>
+          </div>
+          <button class="bg-[var(--lime-confirm)] text-[var(--text-dark)] text-xs font-extrabold px-5 py-2.5 rounded-full hover:brightness-95 shadow-sm">
+            Confirmar (4)
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
